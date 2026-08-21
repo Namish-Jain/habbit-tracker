@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Habits</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="style.css" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ── ADD HABIT MODAL ─────────────────────────────────────────────────────── -->
+<div class="modal fade" id="addHabitModal" tabindex="-1" aria-labelledby="addHabitModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-custom">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title" id="addHabitModalLabel">New habit</h6>
+        <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body pt-3">
+        <div class="mb-3">
+          <label class="form-label label-sm">Name</label>
+          <input type="text" id="habitName" class="form-control input-custom" placeholder="e.g. Read for 20 minutes" maxlength="100" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label label-sm">Description <span class="text-muted">(optional)</span></label>
+          <input type="text" id="habitDesc" class="form-control input-custom" placeholder="Any notes" maxlength="255" />
+        </div>
+        <div class="row g-3">
+          <div class="col-7">
+            <label class="form-label label-sm">Frequency</label>
+            <select id="habitFreq" class="form-select input-custom">
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <div class="col-5">
+            <label class="form-label label-sm">Target count</label>
+            <input type="number" id="habitTarget" class="form-control input-custom" value="1" min="1" max="99" />
+          </div>
+        </div>
+        <div id="modalError" class="form-text text-danger mt-2" style="display:none;"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary-custom" id="saveHabitBtn">Add habit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── EDIT HABIT MODAL ────────────────────────────────────────────────────── -->
+<div class="modal fade" id="editHabitModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-custom">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title">Edit habit</h6>
+        <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body pt-3">
+        <input type="hidden" id="editHabitId" />
+        <div class="mb-3">
+          <label class="form-label label-sm">Name</label>
+          <input type="text" id="editHabitName" class="form-control input-custom" maxlength="100" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label label-sm">Description</label>
+          <input type="text" id="editHabitDesc" class="form-control input-custom" maxlength="255" />
+        </div>
+        <div class="row g-3">
+          <div class="col-7">
+            <label class="form-label label-sm">Frequency</label>
+            <select id="editHabitFreq" class="form-select input-custom">
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <div class="col-5">
+            <label class="form-label label-sm">Target count</label>
+            <input type="number" id="editHabitTarget" class="form-control input-custom" min="1" max="99" />
+          </div>
+        </div>
+        <div id="editModalError" class="form-text text-danger mt-2" style="display:none;"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary-custom" id="updateHabitBtn">Save changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CONFIRM DELETE MODAL ───────────────────────────────────────────────── -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content modal-custom">
+      <div class="modal-body pt-4 pb-2 text-center">
+        <p class="mb-1" style="font-size:0.9rem;">Remove <strong id="deleteHabitName"></strong>?</p>
+        <p class="text-muted" style="font-size:0.8rem;">History is preserved but this habit won't appear going forward.</p>
+      </div>
+      <div class="modal-footer border-0 justify-content-center gap-2 pt-0">
+        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger-custom" id="confirmDeleteBtn">Remove</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN LAYOUT ────────────────────────────────────────────────────────── -->
+<div class="app-shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="brand">Habits</span>
+      <button class="btn btn-add" data-bs-toggle="modal" data-bs-target="#addHabitModal" title="Add habit">+</button>
+    </div>
+
+    <nav class="habit-list" id="habitList">
+      <div class="list-empty" id="listEmpty" style="display:none;">
+        <p>No habits yet.<br/>Add one to get started.</p>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span id="todayDate" class="date-label"></span>
+    </div>
+  </aside>
+
+  <!-- Main panel -->
+  <main class="main-panel">
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-state-inner">
+        <div class="empty-ring-preview">
+          <svg viewBox="0 0 80 80" width="80" height="80">
+            <circle cx="40" cy="40" r="30" fill="none" stroke="#E8E4DC" stroke-width="6"/>
+            <circle cx="40" cy="40" r="30" fill="none" stroke="#2D5016" stroke-width="6"
+              stroke-dasharray="94.2 188.4" stroke-dashoffset="23.6" stroke-linecap="round"
+              transform="rotate(-90 40 40)" opacity="0.4"/>
+          </svg>
+        </div>
+        <p class="empty-title">Nothing tracked yet</p>
+        <p class="empty-sub">Add a habit from the sidebar to start logging your progress.</p>
+      </div>
+    </div>
+
+    <!-- Habit detail view -->
+    <div class="detail-view" id="detailView" style="display:none;">
+
+      <!-- Detail header -->
+      <div class="detail-header">
+        <div>
+          <h2 class="detail-title" id="detailTitle"></h2>
+          <span class="detail-meta" id="detailMeta"></span>
+        </div>
+        <div class="detail-actions">
+          <button class="btn btn-ghost btn-sm" id="detailEditBtn">Edit</button>
+          <button class="btn btn-ghost btn-sm text-danger" id="detailDeleteBtn">Remove</button>
+        </div>
+      </div>
+
+      <!-- Progress ring + stats row -->
+      <div class="stats-row">
+
+        <!-- Ring -->
+        <div class="ring-cell">
+          <div class="ring-wrap">
+            <svg id="progressRingSvg" viewBox="0 0 120 120" width="120" height="120">
+              <circle class="ring-track" cx="60" cy="60" r="48"/>
+              <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="48"
+                stroke-dasharray="0 301.6" stroke-dashoffset="75.4"
+                stroke-linecap="round" transform="rotate(-90 60 60)"/>
+            </svg>
+            <div class="ring-center" id="ringCenter">0%</div>
+          </div>
+          <p class="ring-label" id="ringLabel">Today</p>
+        </div>
+
+        <!-- Stat boxes -->
+        <div class="stat-grid">
+          <div class="stat-box">
+            <span class="stat-value" id="statStreak">0</span>
+            <span class="stat-key">current streak</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value" id="statLongest">0</span>
+            <span class="stat-key">longest streak</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value" id="statRate">0%</span>
+            <span class="stat-key">30-day rate</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value" id="statTotal">0</span>
+            <span class="stat-key">total logged</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's action -->
+      <div class="today-section">
+        <div class="today-label-row">
+          <span class="section-label">Today</span>
+          <span class="today-date-small" id="todaySmall"></span>
+        </div>
+        <div class="today-controls" id="todayControls">
+          <!-- injected by JS -->
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="section-divider"></div>
+
+      <!-- Completion log -->
+      <div class="log-section">
+        <span class="section-label">Log</span>
+        <div class="log-table-wrap">
+          <table class="log-table" id="logTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Count</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="logBody">
+            </tbody>
+          </table>
+          <div class="log-empty" id="logEmpty" style="display:none;">No completions recorded.</div>
+        </div>
+      </div>
+
+    </div><!-- /detail-view -->
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
